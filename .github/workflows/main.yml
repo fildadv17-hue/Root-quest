@@ -1,0 +1,40 @@
+name: Build Quest 3S Root Package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone primary source tool
+        id: primary
+        continue-on-error: true
+        run: |
+          git clone --depth 1 https://github.com/pryanik-corp/PryanikQuestROOT.git source
+
+      - name: Clone fallback source tool
+        if: steps.primary.outcome == 'failure'
+        run: |
+          git clone --depth 1 https://github.com/Roboct424/cleanroot.git source
+
+      - name: Zip it up
+        run: |
+          mkdir -p dist
+          cd source
+          zip -r ../dist/quest3s-root-package.zip . -x ".git/*"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: quest3s-root-package
+          path: dist/quest3s-root-package.zip
+
+      - name: Create GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          files: dist/quest3s-root-package.zip
